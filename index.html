@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fleet Manager</title>
   <style>
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: Arial, sans-serif;
@@ -15,42 +16,56 @@
     header {
       background: #173b32;
       color: white;
-      padding: 22px;
+      padding: 20px;
     }
+    header h1 { margin: 0 0 6px; }
+    header p { margin: 0; }
     main {
-      max-width: 650px;
-      margin: 35px auto;
-      padding: 16px;
+      max-width: 850px;
+      margin: 24px auto;
+      padding: 12px;
     }
     section {
       background: white;
-      padding: 24px;
+      padding: 20px;
+      margin-bottom: 18px;
       border-radius: 14px;
       box-shadow: 0 2px 10px #0000000d;
+    }
+    input, button {
+      font: inherit;
+      padding: 12px;
+      border-radius: 8px;
+    }
+    input {
+      width: 100%;
+      border: 1px solid #bdcbc4;
+      margin: 6px 0 12px;
     }
     button {
       background: #173b32;
       color: white;
       border: 0;
-      padding: 12px 18px;
-      border-radius: 8px;
       cursor: pointer;
-      margin: 6px 6px 6px 0;
+      margin: 4px 4px 4px 0;
     }
-    button:disabled {
-      opacity: .6;
-      cursor: wait;
-    }
-    #status, #result {
+    button:disabled { opacity: .6; }
+    .muted { color: #61736a; }
+    .truck {
+      border: 1px solid #dce5df;
+      border-radius: 10px;
+      padding: 12px;
+      margin: 10px 0;
       overflow-wrap: anywhere;
-      white-space: pre-wrap;
     }
+    #status, #message { overflow-wrap: anywhere; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
   <header>
     <h1>Fleet Manager</h1>
-    <p>Personal truck management</p>
+    <p>Your personal truck management dashboard</p>
   </header>
 
   <main>
@@ -60,8 +75,32 @@
       <button id="login" hidden>Sign in</button>
       <button id="logout" hidden>Sign out</button>
       <button id="test" hidden>Test AWS connection</button>
-      <p id="result" role="status"></p>
+      <p id="message" role="status"></p>
     </section>
+
+    <div id="dashboard" hidden>
+      <section>
+        <h2>Your Trucks</h2>
+        <p class="muted">Add your trucks and view saved registrations.</p>
+        <button id="refresh">Refresh truck list</button>
+        <div id="truckList">Loading trucks...</div>
+      </section>
+
+      <section>
+        <h2>Add a Truck</h2>
+        <form id="truckForm">
+          <label for="truckName">Truck name</label>
+          <input id="truckName" maxlength="60"
+                 placeholder="Example: Eicher 1" required>
+
+          <label for="registration">Registration number</label>
+          <input id="registration" maxlength="20"
+                 placeholder="Example: KA22AB1234" required>
+
+          <button id="saveTruck" type="submit">Save truck</button>
+        </form>
+      </section>
+    </div>
   </main>
 
   <script type="module">
@@ -78,16 +117,12 @@
     } from "https://esm.sh/aws4fetch@1.0.20";
 
     const REGION = "ap-south-1";
-
     const USER_POOL_ID = "ap-south-1_zb3dxNsKN";
     const CLIENT_ID = "6opirm0cmi9es86866cv3l9the";
-
     const IDENTITY_POOL_ID =
       "ap-south-1:0c1a1a5b-0b8a-4dc6-90b4-51ec4e37cb86";
-
     const FUNCTION_URL =
       "https://r6wau26irnd5g23abcwvaznj6a0fwhkl.lambda-url.ap-south-1.on.aws/";
-
     const PROVIDER_NAME =
       "cognito-idp.ap-south-1.amazonaws.com/" + USER_POOL_ID;
 
@@ -110,89 +145,174 @@
       })
     });
 
-    const status = document.getElementById("status");
-    const heading = document.getElementById("heading");
-    const login = document.getElementById("login");
-    const logout = document.getElementById("logout");
-    const test = document.getElementById("test");
-    const result = document.getElementById("result");
+    const el = id => document.getElementById(id);
+    const status = el("status");
+    const heading = el("heading");
+    const login = el("login");
+    const logout = el("logout");
+    const test = el("test");
+    const message = el("message");
+    const dashboard = el("dashboard");
+    const truckList = el("truckList");
+    const refresh = el("refresh");
+    const truckForm = el("truckForm");
+    const saveTruck = el("saveTruck");
+
+    let signedInUser = null;
 
     login.onclick = () => manager.signinRedirect();
     logout.onclick = () => manager.signoutRedirect();
 
-    let signedInUser = null;
-
-    async function testAwsConnection() {
+    async function getAwsClient() {
       if (!signedInUser || signedInUser.expired ||
           !signedInUser.id_token) {
-        result.textContent = "Please sign in again first.";
-        return;
+        throw new Error("Your sign-in has expired. Please sign in again.");
       }
 
-      test.disabled = true;
-      result.textContent = "Getting temporary AWS credentials...";
+      const credentials = fromCognitoIdentityPool({
+        identityPoolId: IDENTITY_POOL_ID,
+        clientConfig: { region: REGION },
+        logins: {
+          [PROVIDER_NAME]: signedInUser.id_token
+        }
+      });
 
+      const c = await credentials();
+
+      return new AwsClient({
+        accessKeyId: c.accessKeyId,
+        secretAccessKey: c.secretAccessKey,
+        sessionToken: c.sessionToken,
+        service: "lambda",
+        region: REGION
+      });
+    }
+
+    async function apiRequest(method, data) {
+      const aws = await getAwsClient();
+      const options = { method };
+
+      if (data) {
+        options.headers = { "Content-Type": "application/json" };
+        options.body = JSON.stringify(data);
+      }
+
+      const response = await aws.fetch(FUNCTION_URL, options);
+      const text = await response.text();
+
+      let result;
       try {
-        const credentials = fromCognitoIdentityPool({
-          identityPoolId: IDENTITY_POOL_ID,
-          clientConfig: { region: REGION },
-          logins: {
-            [PROVIDER_NAME]: signedInUser.id_token
-          }
-        });
+        result = JSON.parse(text);
+      } catch {
+        throw new Error("Unexpected server response: " + text.slice(0, 300));
+      }
 
-        const temporaryCredentials = await credentials();
+      if (!response.ok) {
+        throw new Error(
+          "AWS error " + response.status + ": " +
+          (result.details || result.error || text).toString()
+        );
+      }
 
-        const aws = new AwsClient({
-          accessKeyId: temporaryCredentials.accessKeyId,
-          secretAccessKey: temporaryCredentials.secretAccessKey,
-          sessionToken: temporaryCredentials.sessionToken,
-          service: "lambda",
-          region: REGION
-        });
+      return result;
+    }
 
-        result.textContent = "Calling your existing Lambda function...";
+    function showMessage(text) {
+      message.textContent = text;
+    }
 
-        const response = await aws.fetch(FUNCTION_URL, {
-          method: "GET"
-        });
+    async function loadTrucks() {
+      refresh.disabled = true;
+      truckList.textContent = "Loading trucks...";
+      try {
+        const result = await apiRequest("GET");
+        const trucks = (result.records || [])
+          .filter(item => item.entity === "truck");
 
-        const responseText = await response.text();
+        truckList.replaceChildren();
 
-        if (!response.ok) {
-          throw new Error(
-            "AWS returned HTTP " + response.status + ". " +
-            responseText.slice(0, 500)
-          );
+        if (trucks.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "No trucks added yet.";
+          truckList.appendChild(empty);
+        } else {
+          trucks.forEach(truck => {
+            const card = document.createElement("div");
+            card.className = "truck";
+
+            const name = document.createElement("strong");
+            name.textContent = truck.name || "Unnamed truck";
+
+            const reg = document.createElement("p");
+            reg.textContent =
+              "Registration: " + (truck.registration || "Not provided");
+
+            card.append(name, reg);
+            truckList.appendChild(card);
+          });
         }
 
-        let message = responseText;
-        try {
-          const data = JSON.parse(responseText);
-          message = JSON.stringify(data, null, 2);
-        } catch (_) {}
-
-        result.textContent =
-          "AWS connection successful!\n\n" + message;
-
+        showMessage("Truck list updated successfully.");
       } catch (error) {
-        console.error("AWS connection error:", error);
-        result.textContent =
-          "Connection test failed.\n" +
-          (error.message || String(error)) +
-          "\n\nDo not change AWS permissions or make the URL public. " +
-          "Share this error so we can diagnose it.";
+        truckList.textContent = "Could not load trucks.";
+        showMessage(error.message);
       } finally {
-        test.disabled = false;
+        refresh.disabled = false;
       }
     }
 
-    test.onclick = testAwsConnection;
+    refresh.onclick = loadTrucks;
+
+    test.onclick = async () => {
+      test.disabled = true;
+      showMessage("Testing secure AWS connection...");
+      try {
+        const result = await apiRequest("GET");
+        showMessage(
+          "AWS connection successful!\n" +
+          JSON.stringify({
+            message: result.message,
+            count: result.count,
+            region: REGION
+          }, null, 2)
+        );
+      } catch (error) {
+        showMessage("Connection test failed: " + error.message);
+      } finally {
+        test.disabled = false;
+      }
+    };
+
+    truckForm.onsubmit = async event => {
+      event.preventDefault();
+      saveTruck.disabled = true;
+      showMessage("Saving truck...");
+
+      const name = el("truckName").value.trim();
+      const registration =
+        el("registration").value.trim().toUpperCase();
+
+      try {
+        const result = await apiRequest("POST", {
+          action: "add_truck",
+          name,
+          registration
+        });
+
+        showMessage(result.message || "Truck saved.");
+        truckForm.reset();
+        await loadTrucks();
+      } catch (error) {
+        showMessage("Could not save truck: " + error.message);
+      } finally {
+        saveTruck.disabled = false;
+      }
+    };
 
     async function start() {
       try {
         let user;
-
         if (window.location.search.includes("code=")) {
           user = await manager.signinCallback();
           window.history.replaceState(
@@ -206,24 +326,25 @@
           signedInUser = user;
           heading.textContent = "Welcome to Fleet Manager";
           status.textContent =
-            "Signed in as " +
-            (user.profile.email || "your account") + ".";
-
+            "Signed in as " + (user.profile.email || "your account") + ".";
+          login.hidden = true;
           logout.hidden = false;
           test.hidden = false;
-          login.hidden = true;
+          dashboard.hidden = false;
+          await loadTrucks();
         } else {
           status.textContent =
             "Sign in to access your personal fleet dashboard.";
           login.hidden = false;
           logout.hidden = true;
           test.hidden = true;
+          dashboard.hidden = true;
         }
       } catch (error) {
-        console.error("Authentication error:", error);
+        console.error("Startup error:", error);
         status.textContent =
-          "Sign-in setup error. Check the Cognito callback URL " +
-          "and app client settings.";
+          "Sign-in or dashboard error. Please check the message below.";
+        showMessage(error.message || String(error));
         login.hidden = false;
       }
     }
