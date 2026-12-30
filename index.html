@@ -166,6 +166,17 @@
         </form>
       </section>
 
+      <section>
+        <h2>Freight Bills & Expenses History</h2>
+        <button id="refreshFinance" type="button">
+          Refresh financial records
+        </button>
+        <div id="financeSummary" aria-live="polite">
+          Financial records will appear here.
+        </div>
+        <div id="financeHistory"></div>
+      </section>
+
     </div>
   </main>
 
@@ -488,6 +499,130 @@ async function saveTruckExpense(expense) {
         saveExpense.disabled = false;
       }
     };
+    
+    async function loadFinanceRecords() {
+      const summary = el("financeSummary");
+      const history = el("financeHistory");
+      const refreshButton = el("refreshFinance");
+
+      refreshButton.disabled = true;
+      summary.textContent = "Loading financial records...";
+      history.replaceChildren();
+
+      try {
+        const result = await apiRequest("GET");
+        const records = result.records || [];
+
+        const trucks = records.filter(item => item.entity === "truck");
+        const bills = records.filter(item => item.entity === "freight_bill");
+        const expenses = records.filter(item => item.entity === "expense");
+
+        const totalIncome = bills.reduce(
+          (sum, item) => sum + Number(item.amount || 0), 0
+        );
+        const totalExpenses = expenses.reduce(
+          (sum, item) => sum + Number(item.amount || 0), 0
+        );
+        const profit = totalIncome - totalExpenses;
+
+        const money = value => new Intl.NumberFormat("en-IN", {
+          style: "currency",
+          currency: "INR",
+          maximumFractionDigits: 2
+        }).format(value);
+
+        const totals = document.createElement("div");
+        totals.textContent =
+          `Total freight income: ${money(totalIncome)} | ` +
+          `Total expenses: ${money(totalExpenses)} | ` +
+          `Fleet profit: ${money(profit)}`;
+
+        summary.replaceChildren(totals);
+
+        const truckHeading = document.createElement("h3");
+        truckHeading.textContent = "Profit by truck";
+        history.appendChild(truckHeading);
+
+        trucks.forEach(truck => {
+          const truckBills = bills.filter(
+            item => item.registration === truck.registration
+          );
+          const truckExpenses = expenses.filter(
+            item => item.registration === truck.registration
+          );
+
+          const income = truckBills.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+          );
+          const costs = truckExpenses.reduce(
+            (sum, item) => sum + Number(item.amount || 0), 0
+          );
+
+          const card = document.createElement("div");
+          card.className = "truck";
+
+          const heading = document.createElement("strong");
+          heading.textContent =
+            `${truck.name} (${truck.registration})`;
+
+          const details = document.createElement("p");
+          details.textContent =
+            `Income: ${money(income)} | Expenses: ${money(costs)} | ` +
+            `Profit: ${money(income - costs)}`;
+
+          card.append(heading, details);
+          history.appendChild(card);
+        });
+
+        const billHeading = document.createElement("h3");
+        billHeading.textContent = "Freight bills";
+        history.appendChild(billHeading);
+
+        if (bills.length === 0) {
+          const empty = document.createElement("p");
+          empty.textContent = "No freight bills found.";
+          history.appendChild(empty);
+        }
+
+        bills.forEach(bill => {
+          const item = document.createElement("p");
+          item.textContent =
+            `${bill.truckName || bill.registration} — ` +
+            `${bill.periodStart} to ${bill.periodEnd} — ` +
+            `${money(Number(bill.amount || 0))} — ` +
+            `Received: ${bill.receivedDate}`;
+          history.appendChild(item);
+        });
+
+        const expenseHeading = document.createElement("h3");
+        expenseHeading.textContent = "Expenses";
+        history.appendChild(expenseHeading);
+
+        if (expenses.length === 0) {
+          const empty = document.createElement("p");
+          empty.textContent = "No expenses found.";
+          history.appendChild(empty);
+        }
+
+        expenses.forEach(expense => {
+          const item = document.createElement("p");
+          item.textContent =
+            `${expense.registration} — ${expense.category} — ` +
+            `${expense.date} — ${money(Number(expense.amount || 0))}`;
+          history.appendChild(item);
+        });
+
+        showMessage("Financial records updated.");
+      } catch (error) {
+        summary.textContent = "Could not load financial records.";
+        showMessage(error.message);
+      } finally {
+        refreshButton.disabled = false;
+      }
+    }
+
+    el("refreshFinance").onclick = loadFinanceRecords;
+
 
     async function start() {
       try {
