@@ -104,9 +104,10 @@
       <section>
         <h2>Add a Freight Bill</h2>
         <form id="billForm">
-          <label for="billRegistration">Truck registration</label>
-          <input id="billRegistration" maxlength="20"
-                 placeholder="Example: KA23A9378" required>
+<label for="billRegistration">Select truck</label>
+<select id="billRegistration" required>
+  <option value="">Loading trucks...</option>
+</select>
 
           <label for="periodStart">Billing period start</label>
           <input id="periodStart" type="date" required>
@@ -132,9 +133,10 @@
       <section>
         <h2>Add a Truck Expense</h2>
         <form id="expenseForm">
-          <label for="expenseRegistration">Truck registration</label>
-          <input id="expenseRegistration" maxlength="20"
-                 placeholder="Example: KA23A9378" required>
+<label for="expenseRegistration">Select truck</label>
+<select id="expenseRegistration" required>
+  <option value="">Loading trucks...</option>
+</select>
 
           <label for="expenseDate">Expense date</label>
           <input id="expenseDate" type="date" required>
@@ -285,9 +287,11 @@
       message.textContent = text;
     }
 
+
     async function loadTrucks() {
       refresh.disabled = true;
       truckList.textContent = "Loading trucks...";
+
       try {
         const result = await apiRequest("GET");
         const trucks = (result.records || [])
@@ -317,7 +321,40 @@
           });
         }
 
-        showMessage("Truck list updated successfully.");
+        function fillTruckDropdown(id) {
+          const select = el(id);
+          if (!select) return;
+
+          const previousValue = select.value;
+          select.replaceChildren();
+
+          const placeholder = document.createElement("option");
+          placeholder.value = "";
+          placeholder.textContent = "Select a truck";
+          select.appendChild(placeholder);
+
+          trucks.forEach(truck => {
+            const option = document.createElement("option");
+            option.value = truck.registration;
+
+            const name = truck.name || "Unnamed truck";
+            const registration = truck.registration || "";
+            option.textContent = `${name} (${registration})`;
+
+            select.appendChild(option);
+          });
+
+          if (trucks.some(
+            truck => truck.registration === previousValue
+          )) {
+            select.value = previousValue;
+          }
+        }
+
+        fillTruckDropdown("billRegistration");
+        fillTruckDropdown("expenseRegistration");
+
+        showMessage("Truck list and truck selections updated.");
       } catch (error) {
         truckList.textContent = "Could not load trucks.";
         showMessage(error.message);
@@ -325,6 +362,7 @@
         refresh.disabled = false;
       }
     }
+
 
     refresh.onclick = loadTrucks;
 
