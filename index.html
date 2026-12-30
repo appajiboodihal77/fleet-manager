@@ -168,6 +168,21 @@
 
       <section>
         <h2>Freight Bills & Expenses History</h2>
+        
+        <label for="financeStart">From date</label>
+        <input id="financeStart" type="date">
+
+        <label for="financeEnd">To date</label>
+        <input id="financeEnd" type="date">
+
+        <button id="applyFinanceFilter" type="button">
+          Apply date filter
+        </button>
+
+        <button id="clearFinanceFilter" type="button">
+          Show all dates
+        </button>
+
         <button id="refreshFinance" type="button">
           Refresh financial records
         </button>
@@ -514,8 +529,27 @@ async function saveTruckExpense(expense) {
         const records = result.records || [];
 
         const trucks = records.filter(item => item.entity === "truck");
-        const bills = records.filter(item => item.entity === "freight_bill");
-        const expenses = records.filter(item => item.entity === "expense");
+
+const startDate = el("financeStart").value;
+const endDate = el("financeEnd").value;
+
+if (startDate && endDate && startDate > endDate) {
+  throw new Error("From date cannot be after To date.");
+}
+
+const bills = records.filter(item =>
+  item.entity === "freight_bill"
+).filter(bill =>
+  (!startDate || bill.periodEnd >= startDate) &&
+  (!endDate || bill.periodStart <= endDate)
+);
+
+const expenses = records.filter(item =>
+  item.entity === "expense"
+).filter(expense =>
+  (!startDate || expense.date >= startDate) &&
+  (!endDate || expense.date <= endDate)
+);
 
         const totalIncome = bills.reduce(
           (sum, item) => sum + Number(item.amount || 0), 0
@@ -622,6 +656,13 @@ async function saveTruckExpense(expense) {
     }
 
     el("refreshFinance").onclick = loadFinanceRecords;
+    el("applyFinanceFilter").onclick = loadFinanceRecords;
+
+el("clearFinanceFilter").onclick = () => {
+  el("financeStart").value = "";
+  el("financeEnd").value = "";
+  loadFinanceRecords();
+};
 
 
     async function start() {
