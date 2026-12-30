@@ -824,18 +824,7 @@ async function saveDocument(documentData) {
     notes: documentData.notes || ""
   });
 }
-    
 
-async function saveDocument(documentData) {
-  return apiRequest("POST", {
-    action: "add_document",
-    registration: documentData.registration.trim().toUpperCase(),
-    documentType: documentData.documentType,
-    issueDate: documentData.issueDate || "",
-    expiryDate: documentData.expiryDate,
-    notes: documentData.notes || ""
-  });
-}
 
 async function loadFinanceRecords() {
   const summary = el("financeSummary");
