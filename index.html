@@ -398,6 +398,59 @@ async function saveTruckExpense(expense) {
   });
 }
 
+    const billForm = el("billForm");
+    const saveBill = el("saveBill");
+
+    billForm.onsubmit = async event => {
+      event.preventDefault();
+      saveBill.disabled = true;
+      showMessage("Saving freight bill...");
+
+      try {
+        const result = await saveFreightBill({
+          registration: el("billRegistration").value,
+          periodStart: el("periodStart").value,
+          periodEnd: el("periodEnd").value,
+          amount: el("billAmount").value,
+          receivedDate: el("receivedDate").value,
+          notes: el("billNotes").value
+        });
+
+        showMessage(result.message || "Freight bill saved.");
+        billForm.reset();
+      } catch (error) {
+        showMessage("Could not save freight bill: " + error.message);
+      } finally {
+        saveBill.disabled = false;
+      }
+    };
+
+    const expenseForm = el("expenseForm");
+    const saveExpense = el("saveExpense");
+
+    expenseForm.onsubmit = async event => {
+      event.preventDefault();
+      saveExpense.disabled = true;
+      showMessage("Saving truck expense...");
+
+      try {
+        const result = await saveTruckExpense({
+          registration: el("expenseRegistration").value,
+          date: el("expenseDate").value,
+          category: el("expenseCategory").value,
+          amount: el("expenseAmount").value,
+          notes: el("expenseNotes").value
+        });
+
+        showMessage(result.message || "Expense saved.");
+        expenseForm.reset();
+      } catch (error) {
+        showMessage("Could not save expense: " + error.message);
+      } finally {
+        saveExpense.disabled = false;
+      }
+    };
+
     async function start() {
       try {
         let user;
