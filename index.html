@@ -309,6 +309,30 @@
         saveTruck.disabled = false;
       }
     };
+    
+    
+async function saveFreightBill(bill) {
+  return apiRequest("POST", {
+    action: "add_freight_bill",
+    registration: bill.registration.trim().toUpperCase(),
+    periodStart: bill.periodStart,
+    periodEnd: bill.periodEnd,
+    amount: Number(bill.amount),
+    receivedDate: bill.receivedDate,
+    notes: bill.notes || ""
+  });
+}
+
+async function saveTruckExpense(expense) {
+  return apiRequest("POST", {
+    action: "add_expense",
+    registration: expense.registration.trim().toUpperCase(),
+    date: expense.date,
+    category: expense.category,
+    amount: Number(expense.amount),
+    notes: expense.notes || ""
+  });
+}
 
     async function start() {
       try {
