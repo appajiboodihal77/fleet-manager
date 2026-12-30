@@ -102,22 +102,6 @@
           </form>
         </details>
       </section>
-
-
-      <section>
-        <h2>Add a Truck</h2>
-        <form id="truckForm">
-          <label for="truckName">Truck name</label>
-          <input id="truckName" maxlength="60"
-                 placeholder="Example: Eicher 1" required>
-
-          <label for="registration">Registration number</label>
-          <input id="registration" maxlength="20"
-                 placeholder="Example: KA22AB1234" required>
-
-          <button id="saveTruck" type="submit">Save truck</button>
-        </form>
-      </section>
       
       <section>
 
@@ -193,43 +177,6 @@
             <button id="saveExpense" type="submit">Save expense</button>
           </form>
         </div>
-      </section>
-
-
-      <section>
-        <h2>Add a Truck Expense</h2>
-        <form id="expenseForm">
-<label for="expenseRegistration">Select truck</label>
-<select id="expenseRegistration" required>
-  <option value="">Loading trucks...</option>
-</select>
-
-          <label for="expenseDate">Expense date</label>
-          <input id="expenseDate" type="date" required>
-
-          <label for="expenseCategory">Expense category</label>
-          <select id="expenseCategory" required>
-            <option value="">Select category</option>
-            <option value="Diesel">Diesel</option>
-            <option value="Driver Payment">Driver Payment</option>
-            <option value="FASTag">FASTag</option>
-            <option value="Repair">Repair</option>
-            <option value="Maintenance">Maintenance</option>
-            <option value="Road Tax">Road Tax</option>
-            <option value="Insurance">Insurance</option>
-            <option value="Other">Other</option>
-          </select>
-
-          <label for="expenseAmount">Expense amount (₹)</label>
-          <input id="expenseAmount" type="number" min="0.01"
-                 step="0.01" placeholder="Enter expense amount" required>
-
-          <label for="expenseNotes">Notes (optional)</label>
-          <input id="expenseNotes" maxlength="200"
-                 placeholder="Optional notes">
-
-          <button id="saveExpense" type="submit">Save expense</button>
-        </form>
       </section>
 
       <section>
