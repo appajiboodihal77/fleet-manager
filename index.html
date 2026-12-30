@@ -13,11 +13,84 @@
       background: #f3f6f4;
       color: #1d2d28;
     }
-    header {
-      background: #173b32;
-      color: white;
-      padding: 20px;
-    }
+header {
+  background: #173b32;
+  color: white;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+    
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 8px 0;
+}
+
+.topbar h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.topbar #status,
+.topbar #message {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+    
+/* Compact two-column dashboard */
+#dashboard:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+#dashboard > section:nth-child(1) {
+  order: 4;
+}
+
+#dashboard > section:nth-child(2) {
+  order: 2;
+}
+
+#dashboard > section:nth-child(3) {
+  order: 1;
+}
+
+#dashboard > section:nth-child(4) {
+  order: 3;
+}
+
+#dashboard > section {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #dce5e0;
+  border-radius: 10px;
+  background: white;
+}
+
+/* Fit the dashboard to smaller screens */
+@media (max-width: 700px) {
+  #dashboard:not([hidden]) {
+    grid-template-columns: 1fr;
+  }
+}
+
+
     header h1 { margin: 0 0 6px; }
     header p { margin: 0; }
     main {
@@ -156,14 +229,16 @@
   </header>
 
   <main>
-    <section>
-      <h2 id="heading">Your Fleet Dashboard</h2>
-      <p id="status">Checking sign-in status...</p>
-      <button id="login" hidden>Sign in</button>
-      <button id="logout" hidden>Sign out</button>
-      <button id="test" hidden>Test AWS connection</button>
-      <p id="message" role="status"></p>
-    </section>
+<section class="topbar">
+  <h2 id="heading">Your Fleet Dashboard</h2>
+  <div class="topbar-actions">
+    <button id="login" hidden>Sign in</button>
+    <button id="test" hidden>Test AWS</button>
+    <button id="logout" hidden>Sign out</button>
+  </div>
+  <p id="status">Checking sign-in status...</p>
+  <p id="message" role="status"></p>
+</section>
 
     <div id="dashboard" hidden>
 
@@ -177,10 +252,7 @@
         <details>
           <summary><strong>+ Add a Truck</strong></summary>
           <form id="truckForm">
-            <label for="truckName">Truck name</label>
-            <input id="truckName" maxlength="60"
-                   placeholder="Example: Eicher 1" required>
-
+            
             <label for="registration">Registration number</label>
             <input id="registration" maxlength="20"
                    placeholder="Example: KA22AB1234" required>
@@ -233,9 +305,7 @@
   <div id="documentList">Your saved reminders will appear here.</div>
 </section>
 
-      <section>
-
-      <section>
+       <section>
         <h2>Add Record</h2>
         <p class="muted">Record freight payments received or truck expenses.</p>
 
@@ -520,14 +590,10 @@ switchRecordType();
             const card = document.createElement("div");
             card.className = "truck";
 
-            const name = document.createElement("strong");
-            name.textContent = truck.name || "Unnamed truck";
+            const reg = document.createElement("strong");
+            reg.textContent = truck.registration || "Not provided";
 
-            const reg = document.createElement("p");
-            reg.textContent =
-              "Registration: " + (truck.registration || "Not provided");
-
-            card.append(name, reg);
+            card.appendChild(reg);
             truckList.appendChild(card);
           });
         }
@@ -580,7 +646,7 @@ async function loadDocuments() {
 
       const title = document.createElement("strong");
       title.textContent = item.documentType + " — " +
-        (item.truckName || item.registration);
+        item.registration;
 
       const registration = document.createElement("div");
       registration.textContent = "Truck: " + item.registration;
@@ -755,14 +821,13 @@ el("refreshDocuments").onclick = loadDocuments;
       saveTruck.disabled = true;
       showMessage("Saving truck...");
 
-      const name = el("truckName").value.trim();
-      const registration =
+       const registration =
         el("registration").value.trim().toUpperCase();
 
       try {
         const result = await apiRequest("POST", {
           action: "add_truck",
-          name,
+          name: registration,
           registration
         });
 
@@ -1063,7 +1128,7 @@ async function loadFinanceRecords() {
 
       const details = document.createElement("div");
       details.textContent =
-        `${bill.truckName || bill.registration} — ` +
+        `${bill.registration} — ` +
         `${bill.periodStart} to ${bill.periodEnd} — ` +
         `${money(Number(bill.amount || 0))} — ` +
         `Received: ${bill.receivedDate}`;
