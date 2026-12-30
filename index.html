@@ -1045,6 +1045,7 @@ async function loadFinanceRecords() {
       history.appendChild(card);
     });
 
+
     // Freight bill history
     const billHeading = document.createElement("h3");
     billHeading.textContent = "Freight bills";
@@ -1059,11 +1060,71 @@ async function loadFinanceRecords() {
     bills.forEach(bill => {
       const item = document.createElement("div");
       item.className = "history-item";
-      item.textContent =
+
+      const details = document.createElement("div");
+      details.textContent =
         `${bill.truckName || bill.registration} — ` +
         `${bill.periodStart} to ${bill.periodEnd} — ` +
         `${money(Number(bill.amount || 0))} — ` +
         `Received: ${bill.receivedDate}`;
+
+      const actions = document.createElement("div");
+      actions.style.marginTop = "8px";
+
+      const edit = document.createElement("button");
+      edit.textContent = "Edit";
+      edit.type = "button";
+      edit.style.marginRight = "8px";
+
+      edit.onclick = async () => {
+        const periodStart = prompt("Billing start date (YYYY-MM-DD)", bill.periodStart);
+        if (periodStart === null) return;
+
+        const periodEnd = prompt("Billing end date (YYYY-MM-DD)", bill.periodEnd);
+        if (periodEnd === null) return;
+
+        const amount = prompt("Total freight amount (₹)", bill.amount);
+        if (amount === null) return;
+
+        const receivedDate = prompt("Payment received date (YYYY-MM-DD)", bill.receivedDate);
+        if (receivedDate === null) return;
+
+        const notes = prompt("Notes (optional)", bill.notes || "");
+        if (notes === null) return;
+
+        try {
+          await updateRecord(bill.SK, {
+            periodStart,
+            periodEnd,
+            amount,
+            receivedDate,
+            notes
+          });
+          showMessage("Freight bill updated.");
+          await loadFinanceRecords();
+        } catch (error) {
+          showMessage("Could not update freight bill: " + error.message);
+        }
+      };
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+      remove.type = "button";
+
+      remove.onclick = async () => {
+        if (!confirm("Permanently delete this freight bill?")) return;
+
+        try {
+          await deleteRecord(bill.SK);
+          showMessage("Freight bill deleted.");
+          await loadFinanceRecords();
+        } catch (error) {
+          showMessage("Could not delete freight bill: " + error.message);
+        }
+      };
+
+      actions.append(edit, remove);
+      item.append(details, actions);
       history.appendChild(item);
     });
 
@@ -1081,14 +1142,71 @@ async function loadFinanceRecords() {
     expenses.forEach(expense => {
       const item = document.createElement("div");
       item.className = "history-item";
-      item.textContent =
+
+      const details = document.createElement("div");
+      details.textContent =
         `${expense.registration} — ${expense.category} — ` +
         `${expense.date} — ${money(Number(expense.amount || 0))}` +
         (expense.notes ? ` — ${expense.notes}` : "");
+
+      const actions = document.createElement("div");
+      actions.style.marginTop = "8px";
+
+      const edit = document.createElement("button");
+      edit.textContent = "Edit";
+      edit.type = "button";
+      edit.style.marginRight = "8px";
+
+      edit.onclick = async () => {
+        const date = prompt("Expense date (YYYY-MM-DD)", expense.date);
+        if (date === null) return;
+
+        const category = prompt("Expense category", expense.category);
+        if (category === null) return;
+
+        const amount = prompt("Expense amount (₹)", expense.amount);
+        if (amount === null) return;
+
+        const notes = prompt("Notes (optional)", expense.notes || "");
+        if (notes === null) return;
+
+        try {
+          await updateRecord(expense.SK, {
+            date,
+            category,
+            amount,
+            notes
+          });
+          showMessage("Expense updated.");
+          await loadFinanceRecords();
+        } catch (error) {
+          showMessage("Could not update expense: " + error.message);
+        }
+      };
+
+      const remove = document.createElement("button");
+      remove.textContent = "Delete";
+      remove.type = "button";
+
+      remove.onclick = async () => {
+        if (!confirm("Permanently delete this expense?")) return;
+
+        try {
+          await deleteRecord(expense.SK);
+          showMessage("Expense deleted.");
+          await loadFinanceRecords();
+        } catch (error) {
+          showMessage("Could not delete expense: " + error.message);
+        }
+      };
+
+      actions.append(edit, remove);
+      item.append(details, actions);
       history.appendChild(item);
     });
 
     showMessage("Financial dashboard updated.");
+
   } catch (error) {
     summary.textContent = "Could not load financial records.";
     showMessage(error.message);
