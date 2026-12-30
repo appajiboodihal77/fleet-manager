@@ -106,6 +106,22 @@
       border-bottom: 1px solid #e5ebe7;
       overflow-wrap: anywhere;
     }
+    
+.doc-overdue {
+  color: #b42318;
+  font-weight: bold;
+}
+
+.doc-soon {
+  color: #b54708;
+  font-weight: bold;
+}
+
+.doc-ok {
+  color: #16703c;
+  font-weight: bold;
+}
+
 
     select {
       width: 100%;
@@ -515,6 +531,91 @@ switchRecordType();
             truckList.appendChild(card);
           });
         }
+        
+async function loadDocuments() {
+  const list = el("documentList");
+  list.textContent = "Loading documents...";
+
+  try {
+    const result = await apiRequest("GET");
+    const documents = (result.records || [])
+      .filter(item => item.entity === "document")
+      .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+
+    if (documents.length === 0) {
+      list.textContent = "No documents saved yet.";
+      return;
+    }
+
+    list.replaceChildren();
+
+    documents.forEach(item => {
+      const due = new Date(item.expiryDate + "T00:00:00");
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const daysLeft = Math.round(
+        (due.getTime() - today.getTime()) / 86400000
+      );
+
+      let status;
+      let statusClass;
+
+      if (daysLeft < 0) {
+        status = "OVERDUE by " + Math.abs(daysLeft) + " days";
+        statusClass = "doc-overdue";
+      } else if (daysLeft === 0) {
+        status = "DUE TODAY";
+        statusClass = "doc-overdue";
+      } else if (daysLeft <= 30) {
+        status = "Due in " + daysLeft + " days";
+        statusClass = "doc-soon";
+      } else {
+        status = "Upcoming — " + daysLeft + " days left";
+        statusClass = "doc-ok";
+      }
+
+      const card = document.createElement("div");
+      card.className = "history-item";
+
+      const title = document.createElement("strong");
+      title.textContent = item.documentType + " — " +
+        (item.truckName || item.registration);
+
+      const registration = document.createElement("div");
+      registration.textContent = "Truck: " + item.registration;
+
+      const dueDate = document.createElement("div");
+      dueDate.textContent = "Due date: " + item.expiryDate;
+
+      const statusLine = document.createElement("div");
+      statusLine.className = statusClass;
+      statusLine.textContent = status;
+
+      card.append(title, registration, dueDate, statusLine);
+
+      if (item.issueDate) {
+        const issueDate = document.createElement("div");
+        issueDate.textContent = "Issue / last service date: " + item.issueDate;
+        card.appendChild(issueDate);
+      }
+
+      if (item.notes) {
+        const notes = document.createElement("div");
+        notes.textContent = "Notes: " + item.notes;
+        card.appendChild(notes);
+      }
+
+      list.appendChild(card);
+    });
+  } catch (error) {
+    console.error("Load documents error:", error);
+    list.textContent = "Could not load documents. Please refresh and try again.";
+  }
+}
+
+el("refreshDocuments").onclick = loadDocuments;
+
 
         function fillTruckDropdown(id) {
           const select = el(id);
@@ -601,6 +702,7 @@ switchRecordType();
         showMessage(result.message || "Truck saved.");
         truckForm.reset();
         await loadTrucks();
+        await loadDocuments();
       } catch (error) {
         showMessage("Could not save truck: " + error.message);
       } finally {
@@ -684,7 +786,56 @@ async function saveTruckExpense(expense) {
         saveExpense.disabled = false;
       }
     };
+
+const documentForm = el("documentForm");
+const saveDocumentButton = el("saveDocument");
+
+documentForm.onsubmit = async event => {
+  event.preventDefault();
+  saveDocumentButton.disabled = true;
+  showMessage("Saving document or reminder...");
+
+  try {
+    const result = await saveDocument({
+      registration: el("documentRegistration").value,
+      documentType: el("documentType").value,
+      issueDate: el("documentIssueDate").value,
+      expiryDate: el("documentExpiryDate").value,
+      notes: el("documentNotes").value
+    });
+
+    showMessage(result.message || "Document saved successfully.");
+    documentForm.reset();
+    await loadDocuments();
+  } catch (error) {
+    showMessage("Could not save document: " + error.message);
+  } finally {
+    saveDocumentButton.disabled = false;
+  }
+};
+
+async function saveDocument(documentData) {
+  return apiRequest("POST", {
+    action: "add_document",
+    registration: documentData.registration.trim().toUpperCase(),
+    documentType: documentData.documentType,
+    issueDate: documentData.issueDate || "",
+    expiryDate: documentData.expiryDate,
+    notes: documentData.notes || ""
+  });
+}
     
+
+async function saveDocument(documentData) {
+  return apiRequest("POST", {
+    action: "add_document",
+    registration: documentData.registration.trim().toUpperCase(),
+    documentType: documentData.documentType,
+    issueDate: documentData.issueDate || "",
+    expiryDate: documentData.expiryDate,
+    notes: documentData.notes || ""
+  });
+}
 
 async function loadFinanceRecords() {
   const summary = el("financeSummary");
