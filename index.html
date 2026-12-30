@@ -319,7 +319,25 @@
     let signedInUser = null;
 
     login.onclick = () => manager.signinRedirect();
-    logout.onclick = () => manager.signoutRedirect();
+    
+logout.onclick = async () => {
+  try {
+    await manager.removeUser();
+
+    const logoutUrl = new URL(
+      "https://ap-south-1zb3dxnskn.auth.ap-south-1.amazoncognito.com/logout"
+    );
+
+    logoutUrl.searchParams.set("client_id", CLIENT_ID);
+    logoutUrl.searchParams.set("logout_uri", redirectUri);
+
+    window.location.assign(logoutUrl.toString());
+  } catch (error) {
+    showMessage("Sign out failed. Please refresh and try again.");
+    console.error("Sign out error:", error);
+  }
+};
+
 
     async function getAwsClient() {
       if (!signedInUser || signedInUser.expired ||
