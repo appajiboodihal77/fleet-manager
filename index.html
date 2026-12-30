@@ -606,7 +606,74 @@ async function loadDocuments() {
         card.appendChild(notes);
       }
 
+      
+      const actions = document.createElement("div");
+      actions.style.marginTop = "10px";
+
+      const editButton = document.createElement("button");
+      editButton.textContent = "Edit";
+      editButton.type = "button";
+      editButton.style.marginRight = "8px";
+
+      editButton.onclick = async () => {
+        const documentType = prompt(
+          "Document type: Insurance, Road Tax, PUC, Fitness/Passing, Permit, or Service",
+          item.documentType
+        );
+        if (documentType === null) return;
+
+        const expiryDate = prompt(
+          "Expiry / next due date (YYYY-MM-DD)",
+          item.expiryDate
+        );
+        if (expiryDate === null) return;
+
+        const issueDate = prompt(
+          "Issue / last service date (YYYY-MM-DD, optional)",
+          item.issueDate || ""
+        );
+        if (issueDate === null) return;
+
+        const notes = prompt("Notes (optional)", item.notes || "");
+        if (notes === null) return;
+
+        try {
+          await updateRecord(item.SK, {
+            documentType,
+            expiryDate,
+            issueDate,
+            notes
+          });
+          showMessage("Document updated successfully.");
+          await loadDocuments();
+        } catch (error) {
+          showMessage("Could not update document: " + error.message);
+        }
+      };
+
+      const deleteButton = document.createElement("button");
+      deleteButton.textContent = "Delete";
+      deleteButton.type = "button";
+
+      deleteButton.onclick = async () => {
+        if (!confirm(
+          "Delete " + item.documentType + " for " +
+          item.registration + "? This cannot be undone."
+        )) return;
+
+        try {
+          await deleteRecord(item.SK);
+          showMessage("Document deleted successfully.");
+          await loadDocuments();
+        } catch (error) {
+          showMessage("Could not delete document: " + error.message);
+        }
+      };
+
+      actions.append(editButton, deleteButton);
+      card.appendChild(actions);
       list.appendChild(card);
+
     });
   } catch (error) {
     console.error("Load documents error:", error);
@@ -822,6 +889,21 @@ async function saveDocument(documentData) {
     issueDate: documentData.issueDate || "",
     expiryDate: documentData.expiryDate,
     notes: documentData.notes || ""
+  });
+}
+
+async function updateRecord(sk, fields) {
+  return apiRequest("POST", {
+    action: "update_record",
+    sk: sk,
+    fields: fields
+  });
+}
+
+async function deleteRecord(sk) {
+  return apiRequest("POST", {
+    action: "delete_record",
+    sk: sk
   });
 }
 
