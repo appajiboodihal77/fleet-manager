@@ -766,9 +766,8 @@ el("refreshDocuments").onclick = loadDocuments;
             const option = document.createElement("option");
             option.value = truck.registration;
 
-            const name = truck.name || "Unnamed truck";
             const registration = truck.registration || "";
-            option.textContent = `${name} (${registration})`;
+            option.textContent = registration;
 
             select.appendChild(option);
           });
@@ -1093,7 +1092,7 @@ async function loadFinanceRecords() {
       card.className = "truck";
 
       const heading = document.createElement("strong");
-      heading.textContent = `${truck.name} (${truck.registration})`;
+      heading.textContent = truck.registration;
 
       const details = document.createElement("p");
       details.textContent =
