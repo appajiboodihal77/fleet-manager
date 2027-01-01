@@ -607,38 +607,6 @@ function switchRecordType() {
 recordType.addEventListener("change", switchRecordType);
 switchRecordType();
 
-
-
-    async function loadTrucks() {
-      refresh.disabled = true;
-      truckList.textContent = "Loading trucks...";
-
-      try {
-        const result = await apiRequest("GET");
-        const trucks = (result.records || [])
-          .filter(item => item.entity === "truck");
-
-        truckList.replaceChildren();
-
-        if (trucks.length === 0) {
-          const empty = document.createElement("p");
-          empty.className = "muted";
-          empty.textContent = "No trucks added yet.";
-          truckList.appendChild(empty);
-        } else {
-          trucks.forEach(truck => {
-            const card = document.createElement("div");
-            card.className = "truck";
-
-            const reg = document.createElement("strong");
-            reg.textContent = truck.registration || "Not provided";
-
-            card.appendChild(reg);
-            truckList.appendChild(card);
-          });
-        }
-
-        
 function updateExpiryAlerts(documents) {
   const panel = el("expiryAlerts");
   if (!panel) return;
@@ -860,6 +828,38 @@ updateExpiryAlerts(documents);
 }
 
 el("refreshDocuments").onclick = loadDocuments;
+
+
+    async function loadTrucks() {
+      refresh.disabled = true;
+      truckList.textContent = "Loading trucks...";
+
+      try {
+        const result = await apiRequest("GET");
+        const trucks = (result.records || [])
+          .filter(item => item.entity === "truck");
+
+        truckList.replaceChildren();
+
+        if (trucks.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "muted";
+          empty.textContent = "No trucks added yet.";
+          truckList.appendChild(empty);
+        } else {
+          trucks.forEach(truck => {
+            const card = document.createElement("div");
+            card.className = "truck";
+
+            const reg = document.createElement("strong");
+            reg.textContent = truck.registration || "Not provided";
+
+            card.appendChild(reg);
+            truckList.appendChild(card);
+          });
+        }
+
+        
 
 
         function fillTruckDropdown(id) {
