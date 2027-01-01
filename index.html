@@ -1314,30 +1314,7 @@ el("clearFinanceFilter").onclick = () => {
     }
 
     start();
-    
-/* Make dashboard sections collapsible */
-document.querySelectorAll("#dashboard > section").forEach(section => {
-  if (section.dataset.collapsible === "true") return;
-
-  const heading = section.querySelector(":scope > h2");
-  if (!heading) return;
-
-  const details = document.createElement("details");
-  details.className = "dashboard-panel-details";
-
-  const summary = document.createElement("summary");
-  summary.className = "dashboard-panel-title";
-  summary.textContent = heading.textContent.trim();
-
-  details.appendChild(summary);
-
-  while (heading.nextSibling) {
-    details.appendChild(heading.nextSibling);
-  }
-
-  heading.replaceWith(details);
-  section.dataset.collapsible = "true";
-});
+   
 
   </script>
 </body>
