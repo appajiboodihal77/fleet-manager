@@ -1421,8 +1421,11 @@ el("clearFinanceFilter").onclick = () => {
           login.hidden = true;
           logout.hidden = false;
           test.hidden = false;
-          dashboard.hidden = false;
-          await loadTrucks();
+          
+dashboard.hidden = false;
+await loadTrucks();
+await loadDocuments();
+
         } else {
           status.textContent =
             "Sign in to access your personal fleet dashboard.";
