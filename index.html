@@ -123,11 +123,15 @@ header {
 
     header h1 { margin: 0 0 6px; }
     header p { margin: 0; }
-    main {
-      max-width: 850px;
-      margin: 24px auto;
-      padding: 12px;
-    }
+
+main {
+  width: calc(100% - 32px);
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
     section {
       background: white;
       padding: 20px;
@@ -255,7 +259,7 @@ header {
 <body>
   <header>
     <h1>Fleet Manager</h1>
-    <p>Your personal truck management dashboard</p>
+    <p>My personal truck management dashboard</p>
   </header>
 
   <main>
