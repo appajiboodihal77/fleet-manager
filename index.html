@@ -307,7 +307,7 @@ header {
 
        <section>
         <h2>Add Record</h2>
-        <p class="muted">Record freight payments received or truck expenses.</p>
+        <p class="muted">Record freight payments or truck expenses.</p>
 
         <label for="recordType">What do you want to add?</label>
         <select id="recordType">
@@ -339,7 +339,7 @@ header {
             <input id="billNotes" maxlength="200"
                    placeholder="Optional notes">
 
-            <button id="saveBill" type="submit">Save freight bill</button>
+            <button id="saveBill" type="submit">Save Record</button>
           </form>
         </div>
 
@@ -886,7 +886,7 @@ async function saveTruckExpense(expense) {
         showMessage(result.message || "Freight bill saved.");
         billForm.reset();
       } catch (error) {
-        showMessage("Could not save freight bill: " + error.message);
+        showMessage("Could not save record: " + error.message);
       } finally {
         saveBill.disabled = false;
       }
