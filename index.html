@@ -292,6 +292,10 @@ main {
     width: calc(33.333% - 12px);
   }
 }
+  #expiryAlerts .alert-critical {
+  color: #dc2626;
+  font-weight: 700;
+}
 
   </style>
 </head>
@@ -710,7 +714,12 @@ function updateExpiryAlerts(documents) {
       status.className = "alert-overdue";
     } else {
       status.textContent = "Due in " + daysLeft + " days";
-      status.className = "alert-soon";
+
+      if (daysLeft <= 7) {
+        status.className = "alert-critical";
+      } else {
+        status.className = "alert-soon";
+      }
     }
 
     row.append(title, details, status);
