@@ -671,6 +671,22 @@ function updateExpiryAlerts(documents) {
   });
 }
 
+async function loadExpiryAlertsOnly() {
+  try {
+    const result = await apiRequest("GET");
+
+    const documents = (result.records || [])
+      .filter(item => item.entity === "document")
+      .sort((a, b) =>
+        (a.expiryDate || "").localeCompare(b.expiryDate || "")
+      );
+
+    updateExpiryAlerts(documents);
+  } catch (error) {
+    console.error("Expiry alerts error:", error);
+  }
+}
+
         
 async function loadDocuments() {
   const list = el("documentList");
@@ -1424,7 +1440,7 @@ el("clearFinanceFilter").onclick = () => {
           
 dashboard.hidden = false;
 await loadTrucks();
-await loadDocuments();
+await loadExpiryAlertsOnly();
 
         } else {
           status.textContent =
