@@ -254,9 +254,6 @@ main {
     }
     #status, #message { overflow-wrap: anywhere; }
     [hidden] { display: none !important; }
-    
-
-
   </style>
 </head>
 <body>
@@ -264,7 +261,163 @@ main {
     <h1>Fleet Manager</h1>
     <p>My personal truck management dashboard</p>
   </header>
-c
+
+  <main>
+<section class="topbar">
+  <h2 id="heading">Your Fleet Dashboard</h2>
+  <div class="topbar-actions">
+    <button id="login" hidden>Sign in</button>
+    <button id="test" hidden>Test AWS</button>
+    <button id="logout" hidden>Sign out</button>
+  </div>
+  <p id="status">Checking sign-in status...</p>
+  <p id="message" role="status"></p>
+</section>
+
+    <div id="dashboard" hidden>
+      
+<div id="expiryAlerts" class="expiry-alerts" role="status" aria-live="polite">
+  <h3>Document Expiry Alerts</h3>
+  <p>Loading expiry alerts...</p>
+</div>
+
+
+      <section>
+        <h2>Your Trucks</h2>
+        <p class="muted">Manage your fleet and view each truck's details.</p>
+
+        <button id="refresh" type="button">Refresh truck list</button>
+        <div id="truckList">Loading trucks...</div>
+
+        <details>
+          <summary><strong>+ Add a Truck</strong></summary>
+          <form id="truckForm">
+            
+            <label for="registration">Registration number</label>
+            <input id="registration" maxlength="20"
+                   placeholder="Example: KA22AB1234" required>
+
+            <button id="saveTruck" type="submit">Save truck</button>
+          </form>
+        </details>
+      </section>
+      
+<section>
+  <h2>Documents &amp; Reminders</h2>
+  <p class="muted">Track expiry dates and upcoming service for each truck.</p>
+
+  <form id="documentForm">
+    <label for="documentRegistration">Select truck</label>
+    <select id="documentRegistration" required>
+      <option value="">Select a truck</option>
+    </select>
+
+    <label for="documentType">Document / reminder type</label>
+    <select id="documentType" required>
+      <option value="">Select type</option>
+      <option value="Insurance">Insurance</option>
+      <option value="Road Tax">Road Tax</option>
+      <option value="PUC">PUC</option>
+      <option value="Fitness/Passing">Fitness / Passing</option>
+      <option value="Permit">Permit</option>
+      <option value="Service">Service Due</option>
+    </select>
+
+    <label for="documentIssueDate">Issue / last service date (optional)</label>
+    <input id="documentIssueDate" type="date">
+
+    <label for="documentExpiryDate">Expiry / next due date</label>
+    <input id="documentExpiryDate" type="date" required>
+
+    <label for="documentNotes">Notes (optional)</label>
+    <input
+      id="documentNotes"
+      type="text"
+      maxlength="200"
+      placeholder="Optional details"
+    >
+
+    <button id="saveDocument" type="submit">Save Document / Reminder</button>
+  </form>
+
+  <h3>Saved Documents</h3>
+  <button id="refreshDocuments" type="button">Refresh Documents</button>
+  <div id="documentList">Your saved reminders will appear here.</div>
+</section>
+
+       <section>
+        <h2>Add Record</h2>
+        <p class="muted">Record freight payments or truck expenses.</p>
+
+        <label for="recordType">What do you want to add?</label>
+        <select id="recordType">
+          <option value="bill">Freight Bill</option>
+          <option value="expense">Truck Expense</option>
+        </select>
+
+        <div id="billFields">
+          <form id="billForm">
+            <label for="billRegistration">Select truck</label>
+            <select id="billRegistration" required>
+              <option value="">Loading trucks...</option>
+            </select>
+
+            <label for="periodStart">Billing period start</label>
+            <input id="periodStart" type="date" required>
+
+            <label for="periodEnd">Billing period end</label>
+            <input id="periodEnd" type="date" required>
+
+            <label for="billAmount">Freight amount (₹)</label>
+            <input id="billAmount" type="number" min="0.01"
+                   step="0.01" placeholder="Enter bill amount" required>
+
+            <label for="receivedDate">Payment received date</label>
+            <input id="receivedDate" type="date" required>
+
+            <label for="billNotes">Notes (optional)</label>
+            <input id="billNotes" maxlength="200"
+                   placeholder="Optional notes">
+
+            <button id="saveBill" type="submit">Save Record</button>
+          </form>
+        </div>
+
+        <div id="expenseFields" hidden>
+          <form id="expenseForm">
+            <label for="expenseRegistration">Select truck</label>
+            <select id="expenseRegistration" required>
+              <option value="">Loading trucks...</option>
+            </select>
+
+            <label for="expenseDate">Expense date</label>
+            <input id="expenseDate" type="date" required>
+
+            <label for="expenseCategory">Expense category</label>
+            <select id="expenseCategory" required>
+              <option value="">Select category</option>
+              <option value="Diesel">Diesel</option>
+              <option value="Driver Payment">Driver Payment</option>
+              <option value="FASTag">FASTag</option>
+              <option value="Repair">Repair</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Road Tax">Road Tax</option>
+              <option value="Insurance">Insurance</option>
+              <option value="Other">Other</option>
+            </select>
+
+            <label for="expenseAmount">Expense amount (₹)</label>
+            <input id="expenseAmount" type="number" min="0.01"
+                   step="0.01" placeholder="Enter expense amount" required>
+
+            <label for="expenseNotes">Notes (optional)</label>
+            <input id="expenseNotes" maxlength="200"
+                   placeholder="Optional notes">
+
+            <button id="saveExpense" type="submit">Save expense</button>
+          </form>
+        </div>
+      </section>
 
       <section>
         <h2>Freight Bills & Expenses History</h2>
@@ -1288,8 +1441,6 @@ el("clearFinanceFilter").onclick = () => {
     }
 
     start();
-   
-
   </script>
 </body>
 </html>
