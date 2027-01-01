@@ -44,6 +44,36 @@ header {
   gap: 8px;
   flex-wrap: wrap;
 }
+    
+.expiry-alerts {
+  grid-column: 1 / -1;
+  order: 0;
+  padding: 14px 16px;
+  border: 1px solid #e4b85c;
+  border-radius: 10px;
+  background: #fff8e8;
+  min-width: 0;
+}
+
+.expiry-alerts h3 {
+  margin-top: 0;
+}
+
+.expiry-alerts .alert-item {
+  padding: 8px 0;
+  border-top: 1px solid #ead9b6;
+}
+
+.expiry-alerts .alert-overdue {
+  color: #b42318;
+  font-weight: bold;
+}
+
+.expiry-alerts .alert-soon {
+  color: #8a5700;
+  font-weight: bold;
+}
+
 
 .topbar #status,
 .topbar #message {
@@ -241,6 +271,12 @@ header {
 </section>
 
     <div id="dashboard" hidden>
+      
+<div id="expiryAlerts" class="expiry-alerts" role="status" aria-live="polite">
+  <h3>Document Expiry Alerts</h3>
+  <p>Loading expiry alerts...</p>
+</div>
+
 
       <section>
         <h2>Your Trucks</h2>
@@ -597,6 +633,72 @@ switchRecordType();
             truckList.appendChild(card);
           });
         }
+
+        
+function updateExpiryAlerts(documents) {
+  const panel = el("expiryAlerts");
+  if (!panel) return;
+
+  panel.replaceChildren();
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Document Expiry Alerts";
+  panel.appendChild(heading);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const alerts = documents
+    .map(item => {
+      const due = new Date(item.expiryDate + "T00:00:00");
+      const daysLeft = Math.round(
+        (due.getTime() - today.getTime()) / 86400000
+      );
+      return { item, daysLeft };
+    })
+    .filter(entry =>
+      entry.item.expiryDate &&
+      entry.daysLeft <= 30
+    )
+    .sort((a, b) => a.daysLeft - b.daysLeft);
+
+  if (alerts.length === 0) {
+    const message = document.createElement("p");
+    message.textContent = "No documents are overdue or expiring within 30 days.";
+    panel.appendChild(message);
+    return;
+  }
+
+  alerts.forEach(({ item, daysLeft }) => {
+    const row = document.createElement("div");
+    row.className = "alert-item";
+
+    const title = document.createElement("strong");
+    title.textContent =
+      (item.registration || "Unknown truck") +
+      " — " + (item.documentType || "Document");
+
+    const details = document.createElement("div");
+    details.textContent = "Expiry date: " + item.expiryDate;
+
+    const status = document.createElement("div");
+
+    if (daysLeft < 0) {
+      status.textContent = "OVERDUE by " + Math.abs(daysLeft) + " days";
+      status.className = "alert-overdue";
+    } else if (daysLeft === 0) {
+      status.textContent = "DUE TODAY";
+      status.className = "alert-overdue";
+    } else {
+      status.textContent = "Due in " + daysLeft + " days";
+      status.className = "alert-soon";
+    }
+
+    row.append(title, details, status);
+    panel.appendChild(row);
+  });
+}
+
         
 async function loadDocuments() {
   const list = el("documentList");
@@ -604,9 +706,15 @@ async function loadDocuments() {
 
   try {
     const result = await apiRequest("GET");
-    const documents = (result.records || [])
-      .filter(item => item.entity === "document")
-      .sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+    
+const documents = (result.records || [])
+  .filter(item => item.entity === "document")
+  .sort((a, b) =>
+    (a.expiryDate || "").localeCompare(b.expiryDate || "")
+  );
+
+updateExpiryAlerts(documents);
+
 
     if (documents.length === 0) {
       list.textContent = "No documents saved yet.";
